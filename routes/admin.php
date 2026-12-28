@@ -12,6 +12,7 @@ use App\Http\Controllers\PenggunaController;
 use App\Http\Controllers\PesertaAdminController;
 use App\Http\Controllers\PosterAdminController;
 use App\Http\Controllers\SeminarKitController;
+use App\Http\Controllers\SertifikatAdminController;
 use App\Http\Controllers\TagihanPameranController;
 use Illuminate\Support\Facades\Route;
 
@@ -115,4 +116,8 @@ Route::middleware(['akses:1'])->group(function () {
     Route::post('/admin-kedatangan/petugas-meja/hapus', [MejaRegisAdminController::class, 'hapus'])->name('admin.kedatangan.petugas-meja.hapus');
     Route::get('/admin-kedatangan/kehadiran', [MejaRegisAdminController::class, 'kehadiranIndex'])->name('admin.kedatangan.kehadiran');
     Route::get('/admin-kedatangan/kehadiran/peserta', [MejaRegisAdminController::class, 'pesertaHadirInstitusi'])->name('admin.kedatangan.kehadiran.peserta');
+    Route::get('/admin-sertifikat/narasumber', [SertifikatAdminController::class, 'narasumberIndex'])->name('admin.sertifikat.narasumber');
+    Route::get('/admin-sertifikat/peserta', [SertifikatAdminController::class, 'pesertaIndex'])->name('admin.sertifikat.peserta');
+    Route::post('/admin-sertifikat/tambah', [SertifikatAdminController::class, 'tambah'])->name('admin.sertifikat.tambah');
+    Route::post('/admin-sertifikat/update', [SertifikatAdminController::class, 'update'])->name('admin.sertifikat.update');
 });

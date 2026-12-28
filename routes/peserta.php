@@ -5,6 +5,7 @@ use App\Http\Controllers\NarasumberController;
 use App\Http\Controllers\PameranController;
 use App\Http\Controllers\PesertaController;
 use App\Http\Controllers\PosterController;
+use App\Http\Controllers\SertifikatController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['akses:2'])->group(function () {
@@ -40,6 +41,7 @@ Route::middleware(['akses:2'])->group(function () {
     Route::post('/poster/hapus', [PosterController::class, 'hapus'])->name('peserta.poster.hapus');
     Route::get('/poster/berkas', [PosterController::class, 'tampilBerkas'])->name('peserta.poster.berkas');
     Route::get('/poster/template', [PosterController::class, 'unduhTemplate'])->name('peserta.poster.template');
+    Route::get('/sertifikat', [SertifikatController::class, 'index'])->name('peserta.sertifikat');
     Route::get('/mou/list-peserta', [MouController::class, 'listPeserta'])->name('peserta.mou.list-peserta');
     Route::get('/mou/list-peserta/peserta', [MouController::class, 'pesertaInstitusi'])->name('peserta.mou.list-peserta.peserta');
     Route::get('/mou/pengajuan', [MouController::class, 'daftarPengajuan'])->name('peserta.mou.pengajuan');

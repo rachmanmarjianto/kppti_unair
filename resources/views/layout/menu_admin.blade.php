@@ -221,6 +221,26 @@
                         </ul>
                     </li>
 
+                    <li class="menu @if($menu == 'sertifikat') active @endif">
+                        <a href="#sertifikat" data-bs-toggle="collapse" aria-expanded="@if($menu == 'sertifikat') true @else false @endif" class="dropdown-toggle">
+                            <div class="">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-award"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg>
+                                <span>Sertifikat</span>
+                            </div>
+                            <div>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                            </div>
+                        </a>
+                        <ul class="collapse submenu list-unstyled @if($menu == 'sertifikat') show @endif" id="sertifikat" data-bs-parent="#accordionExample">
+                            <li @if($submenu == 'narasumber') class="active" @endif>
+                                <a href="{{ route('admin.sertifikat.narasumber') }}"> Narasumber </a>
+                            </li>
+                            <li @if($submenu == 'peserta') class="active" @endif>
+                                <a href="{{ route('admin.sertifikat.peserta') }}"> Peserta </a>
+                            </li>
+                        </ul>
+                    </li>
+
                 </ul>
                 
             </nav>
