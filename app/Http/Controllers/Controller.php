@@ -546,6 +546,8 @@ class Controller extends BaseController
             }
         }
 
+        dd($token);
+
         try {
             $ch2 = curl_init();
             curl_setopt($ch2, CURLOPT_URL, config('services.h2h.url_wa'));
