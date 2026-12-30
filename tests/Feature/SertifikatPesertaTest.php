@@ -20,6 +20,7 @@ class SertifikatPesertaTest extends TestCase
     public function test_sertifikat_ganda_ditampilkan_bernomor_dan_dipisah_per_jenis(): void
     {
         $idpengguna = $this->loginSebagai(2);
+        $this->buatSertifikat($idpengguna, 3, 'https://contoh.test/poster');
         $this->buatSertifikat($idpengguna, 1, 'https://contoh.test/narasumber');
         $this->buatSertifikat($idpengguna, 2, 'https://contoh.test/peserta-a');
         $this->buatSertifikat($idpengguna, 2, 'https://contoh.test/peserta-b');
@@ -30,6 +31,8 @@ class SertifikatPesertaTest extends TestCase
             'https://contoh.test/peserta-b', 'sertifikat_2',
             'Sertifikat Narasumber',
             'https://contoh.test/narasumber', 'Download Sertifikat',
+            'Sertifikat Poster',
+            'https://contoh.test/poster', 'Download Sertifikat',
         ]);
     }
 
@@ -40,7 +43,24 @@ class SertifikatPesertaTest extends TestCase
         $this->get(route('peserta.sertifikat'))->assertOk()
             ->assertSee('Download Sertifikat')
             ->assertDontSee('sertifikat_1')
-            ->assertDontSee('Sertifikat Narasumber');
+            ->assertDontSee('Sertifikat Narasumber')
+            ->assertDontSee('Sertifikat Poster');
+    }
+
+    public function test_link_kosong_tidak_ditampilkan(): void
+    {
+        $idpengguna = $this->loginSebagai(2);
+        $this->buatSertifikat($idpengguna, 2, 'https://contoh.test/peserta');
+        foreach ([null, '', '   '] as $linkKosong) {
+            $this->buatSertifikat($idpengguna, 2, $linkKosong);
+            $this->buatSertifikat($idpengguna, 3, $linkKosong);
+        }
+
+        $this->get(route('peserta.sertifikat'))->assertOk()
+            ->assertSee('https://contoh.test/peserta')
+            ->assertSee('Download Sertifikat')
+            ->assertDontSee('sertifikat_')
+            ->assertDontSee('Sertifikat Poster');
     }
 
     public function test_sertifikat_orang_lain_tidak_ditampilkan(): void

@@ -18,12 +18,25 @@ class SertifikatAdminController extends Controller
 
     private const JENIS_PESERTA = 2;
 
+    private const JENIS_POSTER = 3;
+
+    /**
+     * `narasumber.status_ajuan` "Tidak Terpilih" — yang diminta mengirim
+     * poster (lihat `PosterController`).
+     */
+    private const STATUS_TIDAK_TERPILIH = '8';
+
+    /**
+     * idref_tabel di tabel `file` untuk baris yang menunjuk ke `poster`.
+     */
+    private const IDREF_TABEL_POSTER = 2;
+
     /**
      * Submenu "Narasumber" — daftar sertifikat narasumber.
      */
     public function narasumberIndex(): View
     {
-        return $this->tampilDaftar(self::JENIS_NARASUMBER, 'narasumber', 'Narasumber');
+        return $this->tampilDaftar(self::JENIS_NARASUMBER, 'narasumber', 'Narasumber', 'Nama Narasumber');
     }
 
     /**
@@ -31,11 +44,19 @@ class SertifikatAdminController extends Controller
      */
     public function pesertaIndex(): View
     {
-        return $this->tampilDaftar(self::JENIS_PESERTA, 'peserta', 'Peserta');
+        return $this->tampilDaftar(self::JENIS_PESERTA, 'peserta', 'Peserta', 'Nama Peserta');
     }
 
     /**
-     * Tambah sertifikat untuk peserta/narasumber yang belum memilikinya.
+     * Submenu "Poster" — daftar sertifikat pengirim poster.
+     */
+    public function posterIndex(): View
+    {
+        return $this->tampilDaftar(self::JENIS_POSTER, 'poster', 'Poster', 'Nama Pengirim Poster');
+    }
+
+    /**
+     * Tambah sertifikat untuk orang yang berhak tetapi belum memilikinya.
      * Baris pengguna dikunci agar dua admin yang menyimpan bersamaan tidak
      * menghasilkan sertifikat ganda.
      */
@@ -43,7 +64,7 @@ class SertifikatAdminController extends Controller
     {
         $validated = $request->validate([
             'idpengguna' => ['required', 'integer'],
-            'idjenis_sertifikat' => ['required', 'integer', Rule::in([self::JENIS_NARASUMBER, self::JENIS_PESERTA])],
+            'idjenis_sertifikat' => ['required', 'integer', Rule::in([self::JENIS_NARASUMBER, self::JENIS_PESERTA, self::JENIS_POSTER])],
             'link_sertifikat' => $this->aturanLink(),
         ], $this->pesanValidasiLink());
 
@@ -90,7 +111,7 @@ class SertifikatAdminController extends Controller
     }
 
     /**
-     * Ubah tautan satu sertifikat. Dipakai bersama oleh kedua submenu.
+     * Ubah tautan satu sertifikat. Dipakai bersama oleh semua submenu.
      */
     public function update(Request $request): JsonResponse
     {
@@ -145,15 +166,40 @@ class SertifikatAdminController extends Controller
 
     /**
      * idpengguna yang seharusnya memiliki sertifikat jenis ini: narasumber
-     * yang ajuannya diterima, atau seluruh peserta aktif.
+     * yang ajuannya diterima, seluruh peserta aktif, atau yang diminta
+     * mengirim poster — baik yang submit maupun tidak (dibedakan di kolom
+     * "Poster yang Disubmit").
      *
      * @return Collection<int, int>
      */
     private function idPenggunaBerhak(int $jenisSertifikat): Collection
     {
-        return $jenisSertifikat === self::JENIS_NARASUMBER
-            ? $this->idPenggunaNarasumberDiterima()
-            : $this->pesertaAktifQuery()->pluck('p.idpengguna');
+        return match ($jenisSertifikat) {
+            self::JENIS_NARASUMBER => $this->idPenggunaNarasumberDiterima(),
+            self::JENIS_PESERTA => $this->pesertaAktifQuery()->pluck('p.idpengguna'),
+            self::JENIS_POSTER => DB::table('narasumber')
+                ->where('status_ajuan', self::STATUS_TIDAK_TERPILIH)
+                ->pluck('idpengguna')
+                ->merge($this->idFilePosterPerPengguna()->keys())
+                ->unique(),
+        };
+    }
+
+    /**
+     * idfile poster aktif per idpengguna. Pengguna yang tidak submit poster
+     * tidak ada di hasil.
+     *
+     * @return Collection<int, int>
+     */
+    private function idFilePosterPerPengguna(): Collection
+    {
+        return DB::table('file as f')
+            ->join('poster as po', 'po.idposter', '=', 'f.idref')
+            ->join('narasumber as n', 'n.idnarasumber', '=', 'po.idnarasumber')
+            ->where('f.idref_tabel', self::IDREF_TABEL_POSTER)
+            ->where('f.status', true)
+            ->orderBy('f.idfile')
+            ->pluck('f.idfile', 'n.idpengguna');
     }
 
     /**
@@ -162,7 +208,7 @@ class SertifikatAdminController extends Controller
      * setiap orang yang berhak tetapi belum punya. Yang belum punya link
      * ditampilkan paling atas.
      */
-    private function tampilDaftar(int $jenisSertifikat, string $submenu, string $labelJenis): View
+    private function tampilDaftar(int $jenisSertifikat, string $submenu, string $labelJenis, string $labelNama): View
     {
         $menu = 'sertifikat';
 
@@ -193,6 +239,11 @@ class SertifikatAdminController extends Controller
         $sertifikatList = $tanpaLink->concat($denganLink);
         $jumlahTanpaLink = $tanpaLink->count();
 
-        return view('admin.sertifikat', compact('menu', 'submenu', 'labelJenis', 'jenisSertifikat', 'sertifikatList', 'jumlahTanpaLink'));
+        $tampilkanPoster = $jenisSertifikat === self::JENIS_POSTER;
+        $tokenPoster = $tampilkanPoster
+            ? $this->idFilePosterPerPengguna()->map(fn (int $idfile): string => $this->encryptRouteValue($idfile))
+            : collect();
+
+        return view('admin.sertifikat', compact('menu', 'submenu', 'labelJenis', 'labelNama', 'jenisSertifikat', 'sertifikatList', 'jumlahTanpaLink', 'tampilkanPoster', 'tokenPoster'));
     }
 }

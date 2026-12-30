@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('sertifikat', function (Blueprint $table) {
             $table->bigIncrements('idsertifikat');
-            $table->smallInteger('idjenis_sertifikat')->nullable()->comment("1: Narasumber;\n2: Peserta");
+            $table->smallInteger('idjenis_sertifikat')->nullable()->comment("1: Narasumber;\n2: Peserta;\n3: Poster");
             $table->bigInteger('idpengguna')->nullable();
             $table->string('link_sertifikat', 500)->nullable();
 

@@ -118,6 +118,7 @@ Route::middleware(['akses:1'])->group(function () {
     Route::get('/admin-kedatangan/kehadiran/peserta', [MejaRegisAdminController::class, 'pesertaHadirInstitusi'])->name('admin.kedatangan.kehadiran.peserta');
     Route::get('/admin-sertifikat/narasumber', [SertifikatAdminController::class, 'narasumberIndex'])->name('admin.sertifikat.narasumber');
     Route::get('/admin-sertifikat/peserta', [SertifikatAdminController::class, 'pesertaIndex'])->name('admin.sertifikat.peserta');
+    Route::get('/admin-sertifikat/poster', [SertifikatAdminController::class, 'posterIndex'])->name('admin.sertifikat.poster');
     Route::post('/admin-sertifikat/tambah', [SertifikatAdminController::class, 'tambah'])->name('admin.sertifikat.tambah');
     Route::post('/admin-sertifikat/update', [SertifikatAdminController::class, 'update'])->name('admin.sertifikat.update');
 });

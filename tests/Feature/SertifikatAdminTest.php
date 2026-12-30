@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Tests\TestCase;
@@ -120,11 +121,73 @@ class SertifikatAdminTest extends TestCase
         $this->assertNotNull($peserta->last()->link_sertifikat);
     }
 
-    public function test_admin_dapat_menambah_link_dan_tidak_bisa_ganda(): void
+    public function test_submenu_poster_menampilkan_pemilik_dan_yang_belum_punya(): void
+    {
+        $idSubmit = $this->buatNarasumber('8');
+        $this->buatFilePoster($idSubmit, true);
+        $idTidakSubmit = $this->buatNarasumber('8');
+        $idDiterima = $this->buatNarasumber('5');
+        $idSertifikatPoster = $this->buatSertifikat($this->buatPengguna('Uji Poster'), 3);
+        $idSertifikatPeserta = $this->buatSertifikat($this->buatPengguna('Uji Peserta'), 2);
+        $this->loginSebagai(1);
+
+        $daftar = $this->get(route('admin.sertifikat.poster'))->assertOk()
+            ->assertSee('Sertifikat Poster')->viewData('sertifikatList');
+
+        $this->assertTrue($daftar->pluck('idpengguna')->contains($idSubmit));
+        $this->assertTrue($daftar->pluck('idpengguna')->contains($idTidakSubmit));
+        $this->assertFalse($daftar->pluck('idpengguna')->contains($idDiterima));
+        $this->assertTrue($daftar->pluck('idsertifikat')->contains($idSertifikatPoster));
+        $this->assertFalse($daftar->pluck('idsertifikat')->contains($idSertifikatPeserta));
+    }
+
+    public function test_link_kosong_berstatus_belum_ada(): void
     {
         $this->loginSebagai(1);
 
-        foreach ([1 => $this->buatNarasumber('5'), 2 => $this->buatPeserta()] as $jenis => $idpengguna) {
+        foreach ([null, '', '   '] as $linkKosong) {
+            $nama = uniqid('Uji Link Kosong ');
+            $idsertifikat = $this->buatSertifikat($this->buatPengguna($nama), 3);
+            DB::table('sertifikat')->where('idsertifikat', $idsertifikat)->update(['link_sertifikat' => $linkKosong]);
+
+            $html = $this->get(route('admin.sertifikat.poster'))->assertOk()->getContent();
+            $baris = strstr(strstr($html, "<td>{$nama}</td>"), '</tr>', true);
+
+            $this->assertStringContainsString('Belum ada', $baris);
+            $this->assertStringNotContainsString('link-sertifikat', $baris);
+        }
+    }
+
+    public function test_submenu_poster_membedakan_yang_submit_dan_tidak(): void
+    {
+        $idSubmit = $this->buatNarasumber('8');
+        $idFile = $this->buatFilePoster($idSubmit, true);
+        $idTidakSubmit = $this->buatNarasumber('8');
+        $this->buatSertifikat($idTidakSubmit, 3);
+        $idDihapus = $this->buatNarasumber('8');
+        $this->buatFilePoster($idDihapus, false);
+        $this->loginSebagai(1);
+
+        $response = $this->get(route('admin.sertifikat.poster'))->assertOk()
+            ->assertSee('Poster yang Disubmit')->assertSee('Tidak submit');
+        $token = $response->viewData('tokenPoster');
+
+        $response->assertSee(route('admin.narasumber.poster.unduh').'?token='.$token[$idSubmit], false);
+        $this->assertFalse($token->has($idTidakSubmit));
+        $this->assertFalse($token->has($idDihapus));
+
+        Storage::fake('local')->put("poster/uji-{$idFile}.pdf", 'uji');
+        $this->get(route('admin.narasumber.poster.unduh').'?token='.$token[$idSubmit])->assertOk()->assertDownload();
+        $this->get(route('admin.sertifikat.peserta'))->assertOk()->assertDontSee('Poster yang Disubmit');
+    }
+
+    public function test_admin_dapat_menambah_link_dan_tidak_bisa_ganda(): void
+    {
+        $this->loginSebagai(1);
+        $idPengirimPoster = $this->buatNarasumber('8');
+        $this->buatFilePoster($idPengirimPoster, true);
+
+        foreach ([1 => $this->buatNarasumber('5'), 2 => $this->buatPeserta(), 3 => $idPengirimPoster] as $jenis => $idpengguna) {
             $data = ['idpengguna' => $idpengguna, 'idjenis_sertifikat' => $jenis, 'link_sertifikat' => self::LINK_BARU];
 
             $idsertifikat = $this->postJson(route('admin.sertifikat.tambah'), $data)->assertOk()->json('data.idsertifikat');
@@ -147,7 +210,7 @@ class SertifikatAdminTest extends TestCase
         ])->assertNotFound();
         $this->postJson(route('admin.sertifikat.tambah'), [
             'idpengguna' => $idDitolak,
-            'idjenis_sertifikat' => 3,
+            'idjenis_sertifikat' => 4,
             'link_sertifikat' => 'bukan-url',
         ])->assertJsonValidationErrors(['idjenis_sertifikat', 'link_sertifikat']);
 
@@ -189,6 +252,17 @@ class SertifikatAdminTest extends TestCase
         DB::table('narasumber')->insert(['idpengguna' => $idpengguna, 'status_ajuan' => $statusAjuan]);
 
         return $idpengguna;
+    }
+
+    private function buatFilePoster(int $idpengguna, bool $aktif): int
+    {
+        $idposter = DB::table('poster')->insertGetId([
+            'idnarasumber' => DB::table('narasumber')->where('idpengguna', $idpengguna)->value('idnarasumber'),
+        ], 'idposter');
+        $idfile = DB::table('file')->insertGetId(['idref' => $idposter, 'idref_tabel' => 2, 'status' => $aktif], 'idfile');
+        DB::table('file')->where('idfile', $idfile)->update(['path_file' => "poster/uji-{$idfile}.pdf"]);
+
+        return $idfile;
     }
 
     private function buatPeserta(): int

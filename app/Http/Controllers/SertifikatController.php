@@ -15,11 +15,13 @@ class SertifikatController extends Controller
     private const LABEL_JENIS = [
         2 => 'Sertifikat Peserta',
         1 => 'Sertifikat Narasumber',
+        3 => 'Sertifikat Poster',
     ];
 
     /**
      * Daftar sertifikat milik pengguna yang sedang login, dikelompokkan per
-     * jenis. Jenis yang tidak dimiliki dan baris tanpa link tidak ditampilkan.
+     * jenis. Jenis yang tidak dimiliki dan baris yang linknya kosong
+     * (null, string kosong, atau hanya spasi) tidak ditampilkan.
      */
     public function index(): View
     {
@@ -28,10 +30,9 @@ class SertifikatController extends Controller
 
         $sertifikatPerJenis = DB::table('sertifikat')
             ->where('idpengguna', session('userdata')['idpengguna'])
-            ->whereNotNull('link_sertifikat')
-            ->where('link_sertifikat', '<>', '')
             ->orderBy('idsertifikat')
             ->get()
+            ->filter(fn (object $sertifikat): bool => filled($sertifikat->link_sertifikat))
             ->groupBy('idjenis_sertifikat');
 
         $kelompokSertifikat = collect(self::LABEL_JENIS)

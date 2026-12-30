@@ -238,6 +238,9 @@
                             <li @if($submenu == 'peserta') class="active" @endif>
                                 <a href="{{ route('admin.sertifikat.peserta') }}"> Peserta </a>
                             </li>
+                            <li @if($submenu == 'poster') class="active" @endif>
+                                <a href="{{ route('admin.sertifikat.poster') }}"> Poster </a>
+                            </li>
                         </ul>
                     </li>
 

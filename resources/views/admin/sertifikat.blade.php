@@ -54,9 +54,12 @@
                 <table id="table-sertifikat" class="table table-hover table-bordered" style="width:100%">
                     <thead>
                         <tr>
-                            <th>Nama {{ $labelJenis }}</th>
+                            <th>{{ $labelNama }}</th>
                             <th>Institusi Asal</th>
                             <th class="text-center">Sertifikat</th>
+                            @if($tampilkanPoster)
+                                <th class="text-center">Poster yang Disubmit</th>
+                            @endif
                             <th class="text-center">Aksi</th>
                         </tr>
                     </thead>
@@ -72,6 +75,15 @@
                                         <span class="badge bg-warning">Belum ada</span>
                                     @endif
                                 </td>
+                                @if($tampilkanPoster)
+                                    <td class="text-center text-nowrap">
+                                        @if($tokenPoster->has($baris->idpengguna))
+                                            <a href="{{ route('admin.narasumber.poster.unduh') }}?token={{ $tokenPoster[$baris->idpengguna] }}" class="text-primary text-decoration-underline">Download Poster</a>
+                                        @else
+                                            <span class="badge bg-danger">Tidak submit</span>
+                                        @endif
+                                    </td>
+                                @endif
                                 <td class="text-center text-nowrap">
                                     <button type="button" class="btn btn-outline-primary btn-edit-sertifikat"
                                             data-idsertifikat="{{ $baris->idsertifikat }}"
@@ -103,7 +115,7 @@
 
 
                         <div class="mb-3">
-                            <label class="form-label" for="input-nama">Nama {{ $labelJenis }}</label>
+                            <label class="form-label" for="input-nama">{{ $labelNama }}</label>
                             <input type="text" id="input-nama" class="form-control" readonly>
                         </div>
                         <div class="mb-3">
